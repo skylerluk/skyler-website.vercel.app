@@ -7,7 +7,7 @@
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useRouter } from "next/navigation";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { RoundedBox, Html } from "@react-three/drei";
 import { BrushedAluminum, LeatherMaterial, OakWood, PaperMaterial, WaxMaterial } from "./materials";
 import { appleLogoAlpha, bookCoverTexture, handwritingTexture, leatherBumpTexture, ruledNotesTexture } from "./decals";
@@ -21,6 +21,7 @@ export type SceneFocus = { hovered: boolean; point: THREE.Vector3 };
 export function DeskObject3D({
   label,
   route,
+  onSelect,
   lit,
   children,
   captionOffset = [0, 0, 0.55] as [number, number, number],
@@ -29,7 +30,10 @@ export function DeskObject3D({
   focus,
 }: {
   label: string;
-  route: string;
+  /** navigate here on click… */
+  route?: string;
+  /** …or run this instead (e.g. open the photo) */
+  onSelect?: () => void;
   lit: boolean;
   children: React.ReactNode;
   captionOffset?: [number, number, number];
@@ -61,7 +65,12 @@ export function DeskObject3D({
       rotation={rotation}
       onPointerOver={(e) => { e.stopPropagation(); if (lit) { setHovered(true); document.body.style.cursor = "pointer"; } }}
       onPointerOut={() => { setHovered(false); document.body.style.cursor = "auto"; }}
-      onClick={(e) => { e.stopPropagation(); if (lit) router.push(route); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!lit) return;
+        if (onSelect) onSelect();
+        else if (route) router.push(route);
+      }}
     >
       {children}
       {lit && (
@@ -343,6 +352,64 @@ export function EthosCard() {
       <mesh castShadow position={[0, 0.155, -0.09]} rotation={[0.62, 0, 0.015]}>
         <planeGeometry args={[0.52, 0.34]} />
         <meshStandardMaterial color="#e2d6ba" roughness={0.95} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ---------- framed photo, standing on a back stand ---------- */
+
+/** A small walnut frame with a cream mat, leaning back on its easel stand.
+ *  Photos read too dark under a single warm point light, so the print gets a
+ *  faint emissive copy of itself: still shaded by the candle (it sits in the
+ *  light pool), but legible. Origin is the frame's foot on the desk. */
+export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: boolean; aspect?: number }) {
+  const tex = useLoader(THREE.TextureLoader, src);
+  // the print's self-light rises with the candle, so the dark desk stays dark
+  const print = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => {
+    const m = print.current;
+    if (m) m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, lit ? 0.32 : 0, 0.035);
+  });
+  useMemo(() => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+  }, [tex]);
+  const ph = 0.46; // photo height
+  const pw = ph * aspect;
+  const mat = 0.035; // cream mat border
+  const rail = 0.03; // frame moulding width
+  const ow = pw + 2 * (mat + rail);
+  const oh = ph + 2 * (mat + rail);
+  const lean = -0.3; // tilt back toward the high camera, like a real easel frame
+  return (
+    <group>
+      <group position={[0, (oh / 2) * Math.cos(lean), (oh / 2) * Math.sin(lean)]} rotation={[lean, 0, 0]}>
+        {/* walnut moulding (a slab; mat + print sit just proud of its face) */}
+        <RoundedBox args={[ow, oh, 0.03]} radius={0.006} smoothness={3} castShadow receiveShadow>
+          <meshPhysicalMaterial color="#3b2416" roughness={0.5} clearcoat={0.35} clearcoatRoughness={0.4} envMapIntensity={0.25} />
+        </RoundedBox>
+        <mesh position={[0, 0, 0.0155]} receiveShadow>
+          <planeGeometry args={[pw + 2 * mat, ph + 2 * mat]} />
+          <meshStandardMaterial color="#eee4cf" roughness={0.95} />
+        </mesh>
+        <mesh position={[0, 0, 0.0165]}>
+          <planeGeometry args={[pw, ph]} />
+          <meshStandardMaterial
+            ref={print}
+            map={tex}
+            emissiveMap={tex}
+            emissive="#ffffff"
+            emissiveIntensity={0}
+            roughness={0.55}
+            metalness={0}
+          />
+        </mesh>
+      </group>
+      {/* easel strut behind */}
+      <mesh castShadow position={[0, oh * 0.38, -0.12]} rotation={[0.42, 0, 0]}>
+        <boxGeometry args={[0.05, oh * 0.78, 0.012]} />
+        <meshStandardMaterial color="#2c1b10" roughness={0.7} />
       </mesh>
     </group>
   );

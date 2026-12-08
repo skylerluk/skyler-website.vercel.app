@@ -144,3 +144,23 @@ export const journalPlaces = (js: JournalEntry[]) =>
 
 export const journalYears = (js: JournalEntry[]) =>
   [...new Set(js.map((j) => j.date.slice(0, 4)))].sort().reverse();
+
+export type DeskPhoto = {
+  deskSrc: string; // small texture for the 3D frame
+  src: string; // full-size for the zoomed view
+  width: number;
+  height: number;
+  alt: string;
+  caption: string;
+  date: string;
+};
+
+export type DeskExtras = { note: string; photo: DeskPhoto };
+
+/** The desk's top-right note + framed photo (content/desk.json). Gated on
+ *  isPublic like everything else — returns null when not public. */
+export function getDeskExtras(): DeskExtras | null {
+  const data = JSON.parse(readFileSync(join(CONTENT_DIR, "desk.json"), "utf8"));
+  if (data.isPublic !== true) return null;
+  return { note: String(data.note), photo: data.photo as DeskPhoto };
+}

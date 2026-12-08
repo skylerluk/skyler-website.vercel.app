@@ -4,13 +4,13 @@
    useFrame callbacks run per-frame outside render; mutating three.js objects
    (camera, renderer exposure, scene env) there is the R3F idiom. */
 
-import { useEffect, useMemo, useRef } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Html } from "@react-three/drei";
 import { CandleFlame } from "./CandleFlame";
 import {
-  Books, Candle, DeskMat, DeskObject3D, DeskSlab, EthosCard, Folder, Macbook, Notebook, Papers, Pens,
+  Books, Candle, DeskMat, DeskObject3D, DeskSlab, EthosCard, Folder, Macbook, Notebook, Papers, Pens, PhotoFrame,
   type SceneFocus,
 } from "./objects";
 import { SocialButton3D } from "./socials";
@@ -29,6 +29,18 @@ const FLAME_POS: [number, number, number] = [-2.0, 0.5, -1.3];
 const FOCUS_HOME = new THREE.Vector3(0, 0.05, -0.1);
 
 type RevealState = { lit: boolean; instant: boolean; reduced: boolean };
+
+/** Keeps an optional object (the framed photo) from taking the whole desk
+ *  down if its texture 404s — it just doesn't render. */
+class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 // spike debug: raw texture, zero property mutations
 function MinTexturedMaterial() {
@@ -147,11 +159,16 @@ export function Desk3DScene({
   instant,
   reduced,
   onCandleClick,
+  photoSrc,
+  onPhotoClick,
 }: {
   lit: boolean;
   instant: boolean;
   reduced: boolean;
   onCandleClick: () => void;
+  /** desk-size texture for the framed photo; omitted → no frame */
+  photoSrc?: string;
+  onPhotoClick?: () => void;
 }) {
   // debug flags (spike only): ?min=1 bare scene · noenv=1 · noshadow=1 · fx=0 · dof=0
   const q = typeof location !== "undefined" ? location.search : "";
@@ -278,6 +295,17 @@ export function Desk3DScene({
       <group position={[-1.15, 0.06, -0.5]}><Pens /></group>
       {/* the ethos card — off the mat, on the walnut behind it, over toward the candle */}
       <group position={[-1.05, 0, -1.4]} rotation={[0, 0.16, 0]}><EthosCard /></group>
+      {/* framed photo standing beside the ethos card; click zooms it onto the screen */}
+      {photoSrc && (
+        <Optional>
+          {/* own Suspense: the desk never waits on (or dies with) the photo */}
+          <Suspense fallback={null}>
+            <DeskObject3D label="A photo" onSelect={onPhotoClick} lit={lit} focus={focusRef} position={[-0.5, 0, -1.5]} rotation={[0, -0.08, 0]} captionOffset={[0, 0.02, 0.3]}>
+              <PhotoFrame src={photoSrc} lit={lit} />
+            </DeskObject3D>
+          </Suspense>
+        </Optional>
+      )}
       {/* books — fully off the mat, square, on the walnut to its left */}
       <group position={[-2.18, 0, -0.1]} rotation={[0, 0.1, 0]}><Books /></group>
 

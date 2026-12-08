@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DeskScene } from "@/components/desk/DeskScene";
 import { MobileDeskList } from "@/components/desk/MobileDeskList";
 import { Wordmark } from "@/components/ui/Wordmark";
+import type { DeskExtras } from "@/lib/content";
+import { PhotoLightbox } from "./PhotoLightbox";
 
 const Desk3DScene = dynamic(
   () => import("./Desk3DScene").then((m) => m.Desk3DScene),
@@ -27,12 +29,15 @@ function webglAvailable(): boolean {
  * The desk home: real-time 3D hero behind a fast poster, degrading to the
  * baked 2.5D desk when WebGL is missing or reduced motion is preferred.
  */
-export function DeskHome3D() {
+export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<"pending" | "3d" | "baked">("pending");
   const [ready, setReady] = useState(false); // first frames rendered
   const [lit, setLit] = useState(false);
   const [instant, setInstant] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const openPhoto = useCallback(() => setPhotoOpen(true), []);
+  const closePhoto = useCallback(() => setPhotoOpen(false), []);
 
   useEffect(() => {
     // sessionStorage/WebGL are client-only; decide the mode + lit state once on mount
@@ -70,7 +75,14 @@ export function DeskHome3D() {
             if (!ready) setTimeout(() => setReady(true), 350);
           }}
         >
-          <Desk3DScene lit={lit} instant={instant} reduced={!!reduced} onCandleClick={toggle} />
+          <Desk3DScene
+            lit={lit}
+            instant={instant}
+            reduced={!!reduced}
+            onCandleClick={toggle}
+            photoSrc={extras?.photo.deskSrc}
+            onPhotoClick={openPhoto}
+          />
         </div>
       )}
 
@@ -102,14 +114,23 @@ export function DeskHome3D() {
       <AnimatePresence>
         {!lit && (
           <motion.h1
-            className="hand pointer-events-none absolute left-1/2 top-[8%] z-20 -translate-x-1/2 whitespace-nowrap text-center font-semibold"
-            style={{ fontSize: "clamp(2.4rem, 6vw, 4.6rem)", lineHeight: 1 }}
+            className="pointer-events-none absolute left-1/2 top-[8%] z-20 -translate-x-1/2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.92 }}
             exit={{ opacity: 0, transition: { duration: 0.9 } }}
             transition={{ duration: 1.4 }}
           >
-            Skyler Luk
+            {/* Skyler's real handwriting, traced from a photo of the signature */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed asset; next/image adds nothing */}
+            <img
+              src="/desk/name-handwritten.webp"
+              alt="Skyler Luk"
+              width={1182}
+              height={285}
+              fetchPriority="high"
+              className="block h-auto"
+              style={{ width: "clamp(13rem, 30vw, 24rem)", filter: "drop-shadow(0 1px 10px rgba(13,8,5,0.95))" }}
+            />
           </motion.h1>
         )}
       </AnimatePresence>
@@ -118,6 +139,20 @@ export function DeskHome3D() {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: instant ? 0 : 1.2, delay: instant ? 0 : 0.8 }}>
           <Wordmark asLink={false} />
         </motion.div>
+      )}
+
+      {/* the workspace note — pinned top right once the desk is lit (desktop;
+          phones get it at the top of the stacked list instead) */}
+      {lit && extras && (
+        <motion.p
+          className="pointer-events-none absolute right-8 top-7 z-20 hidden max-w-[19rem] text-right font-serif text-cream md:block"
+          style={{ fontSize: "0.95rem", lineHeight: 1.6, textShadow: "0 1px 10px rgba(13,8,5,0.95)" }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.82 }}
+          transition={{ duration: instant ? 0 : 1.2, delay: instant ? 0 : 1.4 }}
+        >
+          {extras.note}
+        </motion.p>
       )}
 
       {/* the one soft persistent hint — labels themselves only appear on hover */}
@@ -164,11 +199,22 @@ export function DeskHome3D() {
               {label}
             </a>
           ))}
+          {extras && (
+            <button
+              type="button"
+              onClick={openPhoto}
+              className="caption block -translate-x-[200%] rounded px-2 py-1 text-left focus-visible:translate-x-0"
+            >
+              The photo
+            </button>
+          )}
         </nav>
       )}
 
       {/* small screens: warm stack once lit (3D stays as backdrop) */}
-      {lit && <MobileDeskList instant={instant} />}
+      {lit && <MobileDeskList instant={instant} note={extras?.note} onPhotoClick={extras ? openPhoto : undefined} />}
+
+      {extras && <PhotoLightbox photo={extras.photo} open={photoOpen} onClose={closePhoto} reduced={!!reduced} />}
     </div>
   );
 }

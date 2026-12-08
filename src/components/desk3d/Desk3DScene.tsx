@@ -300,7 +300,7 @@ export function Desk3DScene({
         <Optional>
           {/* own Suspense: the desk never waits on (or dies with) the photo */}
           <Suspense fallback={null}>
-            <DeskObject3D label="A photo" onSelect={onPhotoClick} lit={lit} focus={focusRef} position={[-0.5, 0, -1.5]} rotation={[0, -0.08, 0]} captionOffset={[0, 0.02, 0.3]}>
+            <DeskObject3D label="A photo" onSelect={onPhotoClick} lit={lit} focus={focusRef} position={[-0.5, 0, -1.5]} captionOffset={[0, 0.02, 0.3]}>
               <PhotoFrame src={photoSrc} lit={lit} />
             </DeskObject3D>
           </Suspense>

@@ -369,7 +369,7 @@ export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: bool
   const print = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(() => {
     const m = print.current;
-    if (m) m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, lit ? 0.32 : 0, 0.035);
+    if (m) m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, lit ? 0.16 : 0, 0.035);
   });
   useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -382,18 +382,50 @@ export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: bool
   const ow = pw + 2 * (mat + rail);
   const oh = ph + 2 * (mat + rail);
   const lean = -0.3; // tilt back toward the high camera, like a real easel frame
+  const cl = Math.cos(lean);
+  const sl = Math.sin(lean);
+
+  // Easel strut: hinged on the frame's back ~60% up, foot on the desk behind.
+  // Solved in world space so it can never pass through the print.
+  const s = oh * 0.6;
+  const back = 0.022; // just behind the 0.02-deep back board
+  const ay = s * cl + back * sl; // back normal of a frame leaned by `lean` is (0, sin, -cos)
+  const az = s * sl - back * cl;
+  const fz = az - 0.17; // foot, on the desk
+  const strutLen = Math.hypot(ay, az - fz);
+  const strutTilt = Math.atan2(az - fz, ay);
+
+  // moulding rails stand proud of the recessed mat + print (no coplanar faces,
+  // so no z-fighting or shadow acne bleeding the wood through the photo)
+  const rails: [number, number, number, number][] = [
+    [0, oh / 2 - rail / 2, ow, rail],
+    [0, -oh / 2 + rail / 2, ow, rail],
+    [-ow / 2 + rail / 2, 0, rail, oh - 2 * rail],
+    [ow / 2 - rail / 2, 0, rail, oh - 2 * rail],
+  ];
+  const walnut = <meshPhysicalMaterial color="#3b2416" roughness={0.5} clearcoat={0.35} clearcoatRoughness={0.4} envMapIntensity={0.25} />;
+
   return (
     <group>
-      <group position={[0, (oh / 2) * Math.cos(lean), (oh / 2) * Math.sin(lean)]} rotation={[lean, 0, 0]}>
-        {/* walnut moulding (a slab; mat + print sit just proud of its face) */}
-        <RoundedBox args={[ow, oh, 0.03]} radius={0.006} smoothness={3} castShadow receiveShadow>
-          <meshPhysicalMaterial color="#3b2416" roughness={0.5} clearcoat={0.35} clearcoatRoughness={0.4} envMapIntensity={0.25} />
-        </RoundedBox>
-        <mesh position={[0, 0, 0.0155]} receiveShadow>
+      <group position={[0, (oh / 2) * cl, (oh / 2) * sl]} rotation={[lean, 0, 0]}>
+        {/* back board: front face at z = 0 */}
+        <mesh castShadow position={[0, 0, -0.01]}>
+          <boxGeometry args={[ow, oh, 0.02]} />
+          <meshStandardMaterial color="#2c1b10" roughness={0.8} />
+        </mesh>
+        {rails.map(([x, y, w, h], i) => (
+          <mesh key={i} castShadow position={[x, y, 0.009]}>
+            <boxGeometry args={[w, h, 0.018]} />
+            {walnut}
+          </mesh>
+        ))}
+        {/* mat + print sit in the recess; they don't receive shadows, since the
+            grazing candle light only produced acne on these thin layers */}
+        <mesh position={[0, 0, 0.003]}>
           <planeGeometry args={[pw + 2 * mat, ph + 2 * mat]} />
           <meshStandardMaterial color="#eee4cf" roughness={0.95} />
         </mesh>
-        <mesh position={[0, 0, 0.0165]}>
+        <mesh position={[0, 0, 0.005]}>
           <planeGeometry args={[pw, ph]} />
           <meshStandardMaterial
             ref={print}
@@ -406,9 +438,9 @@ export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: bool
           />
         </mesh>
       </group>
-      {/* easel strut behind */}
-      <mesh castShadow position={[0, oh * 0.38, -0.12]} rotation={[0.42, 0, 0]}>
-        <boxGeometry args={[0.05, oh * 0.78, 0.012]} />
+      {/* easel strut, from the back of the frame down to the desk */}
+      <mesh castShadow position={[0, ay / 2, (az + fz) / 2]} rotation={[strutTilt, 0, 0]}>
+        <boxGeometry args={[0.05, strutLen, 0.012]} />
         <meshStandardMaterial color="#2c1b10" roughness={0.7} />
       </mesh>
     </group>

@@ -49,6 +49,16 @@ export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
     setMode(!webglAvailable() || reduced ? "baked" : "3d");
   }, [reduced]);
 
+  // once the desk is lit the photo is clickable: fetch + decode the full-size
+  // print in the background so the zoomed view opens instantly
+  const fullPhoto = extras?.photo.src;
+  useEffect(() => {
+    if (!lit || !fullPhoto) return;
+    const img = new Image();
+    img.src = fullPhoto;
+    img.decode?.().catch(() => {});
+  }, [lit, fullPhoto]);
+
   const toggle = () => {
     setInstant(false);
     setLit((v) => {

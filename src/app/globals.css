@@ -101,6 +101,26 @@ body {
   text-shadow: 0 1px 10px rgba(13, 8, 5, 0.95), 0 0 3px rgba(13, 8, 5, 0.95);
 }
 
+/* handwritten intro voice (Caveat, loaded on the home route only) */
+.hand {
+  font-family: var(--font-hand), "Bradley Hand", "Segoe Print", cursive;
+  color: var(--cream);
+  text-shadow: 0 1px 10px rgba(13, 8, 5, 0.95), 0 0 3px rgba(13, 8, 5, 0.95);
+}
+
+/* the hand-drawn loop around the candle draws itself in, once */
+.hand-circle path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hand-draw 1.1s cubic-bezier(0.55, 0.1, 0.3, 1) 0.9s forwards;
+}
+@keyframes hand-draw {
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand-circle path { animation: none; stroke-dashoffset: 0; }
+}
+
 /* entering a room: warm cross-dissolve with a gentle settle */
 .fade-in {
   animation: fadein 0.5s ease-out;

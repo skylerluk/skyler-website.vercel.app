@@ -102,14 +102,14 @@ export function DeskHome3D() {
       <AnimatePresence>
         {!lit && (
           <motion.h1
-            className="pointer-events-none absolute left-1/2 top-[10%] z-20 -translate-x-1/2 text-center font-light tracking-[0.42em] text-cream"
-            style={{ fontSize: "clamp(1.3rem, 3.4vw, 2.6rem)" }}
+            className="hand pointer-events-none absolute left-1/2 top-[8%] z-20 -translate-x-1/2 whitespace-nowrap text-center font-semibold"
+            style={{ fontSize: "clamp(2.4rem, 6vw, 4.6rem)", lineHeight: 1 }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.92 }}
             exit={{ opacity: 0, transition: { duration: 0.9 } }}
             transition={{ duration: 1.4 }}
           >
-            SKYLER&nbsp;LUK
+            Skyler Luk
           </motion.h1>
         )}
       </AnimatePresence>

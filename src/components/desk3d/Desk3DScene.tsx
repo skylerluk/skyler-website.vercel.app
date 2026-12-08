@@ -228,9 +228,29 @@ export function Desk3DScene({
         {/* prompt anchored directly under the candle so it's centred on it at any
             window size — shown only before the candle is lit */}
         {!lit && (
-          <Html center position={[0, 0.02, 0.55]} zIndexRange={[15, 0]} style={{ pointerEvents: "none" }}>
-            <span className="caption whitespace-nowrap" style={{ opacity: 0.85 }}>light the candle</span>
-          </Html>
+          <>
+            {/* hand-drawn loop around the candle; distanceFactor keeps it sized
+                to the candle at any viewport. Slightly open + overshooting so
+                it reads as a pen stroke, not a UI ring. */}
+            <Html center distanceFactor={3.6} position={[0, 0.22, 0]} zIndexRange={[15, 0]} style={{ pointerEvents: "none" }}>
+              <svg className="hand-circle" width="200" height="220" viewBox="0 0 200 220" fill="none" aria-hidden>
+                <path
+                  pathLength={1}
+                  d="M122 16 C 62 6, 16 48, 20 112 C 24 176, 72 210, 120 202 C 170 192, 190 140, 182 88 C 174 40, 138 12, 94 18 C 80 20, 68 26, 60 32"
+                  stroke="#f3e6cf"
+                  strokeOpacity={0.85}
+                  strokeWidth={4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Html>
+            <Html center position={[0, 0.02, 0.58]} zIndexRange={[15, 0]} style={{ pointerEvents: "none" }}>
+              <span className="hand whitespace-nowrap font-semibold" style={{ fontSize: "2rem", opacity: 0.95 }}>
+                light the candle!
+              </span>
+            </Html>
+          </>
         )}
       </group>
 

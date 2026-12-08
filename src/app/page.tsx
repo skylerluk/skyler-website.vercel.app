@@ -1,6 +1,7 @@
 import { preload } from "react-dom";
 import { Caveat } from "next/font/google";
 import { DeskHome3D } from "@/components/desk3d/DeskHome3D";
+import { getDeskExtras } from "@/lib/content";
 
 // friendly handwritten voice for the unlit intro (name + "light the candle!")
 // — scoped to the home route so other pages don't download it
@@ -26,6 +27,8 @@ const SCENE_IMAGES = [
 ];
 
 export default function Home() {
+  const extras = getDeskExtras();
+  if (extras) preload(extras.photo.deskSrc, { as: "image", crossOrigin: "anonymous" });
   // three's ImageLoader sets crossOrigin="anonymous" on same-origin images and
   // FileLoader uses fetch() — match both so the preloads are actually reused
   SCENE_IMAGES.forEach((href) => preload(href, { as: "image", crossOrigin: "anonymous" }));
@@ -33,7 +36,7 @@ export default function Home() {
 
   return (
     <main aria-label="The desk" className={caveat.variable}>
-      <DeskHome3D />
+      <DeskHome3D extras={extras} />
     </main>
   );
 }

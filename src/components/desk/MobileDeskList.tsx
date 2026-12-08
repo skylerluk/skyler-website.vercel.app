@@ -15,7 +15,15 @@ const blurbs: Record<string, string> = {
 const HIDDEN = new Set(["phone"]);
 
 /** Warm vertical stack for small screens — same objects, comfortably tappable. */
-export function MobileDeskList({ instant }: { instant: boolean }) {
+export function MobileDeskList({
+  instant,
+  note,
+  onPhotoClick,
+}: {
+  instant: boolean;
+  note?: string;
+  onPhotoClick?: () => void;
+}) {
   return (
     <motion.nav
       aria-label="Desk objects"
@@ -28,6 +36,9 @@ export function MobileDeskList({ instant }: { instant: boolean }) {
           "radial-gradient(circle at 20% 0%, rgba(255,158,75,0.14) 0%, rgba(13,8,5,0) 55%), linear-gradient(#17100a, #0d0805)",
       }}
     >
+      {note && (
+        <p className="mx-auto mb-6 max-w-sm font-serif text-[0.95rem] leading-relaxed text-cream/80">{note}</p>
+      )}
       <ul className="mx-auto flex max-w-sm flex-col gap-4">
         {clickableObjects.filter((o) => !HIDDEN.has(o.id)).map((o, i) => (
           <motion.li
@@ -45,6 +56,18 @@ export function MobileDeskList({ instant }: { instant: boolean }) {
             </Link>
           </motion.li>
         ))}
+        {onPhotoClick && (
+          <li>
+            <button
+              type="button"
+              onClick={onPhotoClick}
+              className="block w-full rounded-2xl border border-[#3b2f2a]/70 bg-[#1a110a]/90 px-5 py-4 text-left shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition-colors hover:border-glow/50"
+            >
+              <span className="caption !text-[0.78rem] text-glow">A photo</span>
+              <p className="mt-1 text-sm text-cream/75">The one framed on the desk.</p>
+            </button>
+          </li>
+        )}
       </ul>
     </motion.nav>
   );

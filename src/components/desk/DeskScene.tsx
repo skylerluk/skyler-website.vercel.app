@@ -176,14 +176,23 @@ export function DeskScene() {
       <AnimatePresence>
         {!lit && (
           <motion.h1
-            className="hand pointer-events-none absolute left-1/2 top-[10%] z-20 -translate-x-1/2 whitespace-nowrap text-center font-semibold"
-            style={{ fontSize: "clamp(2.4rem, 6vw, 4.6rem)", lineHeight: 1 }}
+            className="pointer-events-none absolute left-1/2 top-[10%] z-20 -translate-x-1/2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.92 }}
             exit={{ opacity: 0, transition: { duration: revealDur * 0.6 } }}
             transition={{ duration: 1.4 }}
           >
-            Skyler Luk
+            {/* Skyler's real handwriting, traced from a photo of the signature */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed asset; next/image adds nothing */}
+            <img
+              src="/desk/name-handwritten.webp"
+              alt="Skyler Luk"
+              width={1182}
+              height={285}
+              fetchPriority="high"
+              className="block h-auto"
+              style={{ width: "clamp(13rem, 30vw, 24rem)", filter: "drop-shadow(0 1px 10px rgba(13,8,5,0.95))" }}
+            />
           </motion.h1>
         )}
       </AnimatePresence>

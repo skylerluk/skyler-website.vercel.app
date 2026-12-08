@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { RoundedBox, Html } from "@react-three/drei";
 import { BrushedAluminum, LeatherMaterial, OakWood, PaperMaterial, WaxMaterial } from "./materials";
-import { appleLogoAlpha, bookCoverTexture, handwritingTexture, leatherBumpTexture, ruledNotesTexture } from "./decals";
+import { appleLogoAlpha, bookCoverTexture, canvasTexture, getEthosCardCanvas, handwritingTexture, leatherBumpTexture, ruledNotesTexture } from "./decals";
 
 /* ---------- interactive wrapper: raycast hover lift + route ---------- */
 
@@ -330,17 +330,7 @@ export function Papers() {
 /* ---------- propped ethos card: "Actions > words" ---------- */
 
 export function EthosCard() {
-  const tex = useMemo(
-    () =>
-      handwritingTexture(["Actions", "> words"], {
-        bg: "#efe5cd",
-        ink: "#2e241d",
-        width: 512,
-        height: 320,
-        fontFrac: 0.24,
-      }),
-    [],
-  );
+  const tex = useMemo(() => canvasTexture(getEthosCardCanvas()), []);
   return (
     <group>
       {/* card face, leaning back like a tent card */}
@@ -348,8 +338,9 @@ export function EthosCard() {
         <planeGeometry args={[0.52, 0.33]} />
         <meshStandardMaterial map={tex} roughness={0.92} metalness={0} side={THREE.DoubleSide} />
       </mesh>
-      {/* folded back panel that props it up */}
-      <mesh castShadow position={[0, 0.155, -0.09]} rotation={[0.62, 0, 0.015]}>
+      {/* folded back panel that props it up — set back far enough that its top
+          edge stays behind the face (it used to poke through as a stray line) */}
+      <mesh castShadow position={[0, 0.155, -0.12]} rotation={[0.55, 0, 0.015]}>
         <planeGeometry args={[0.52, 0.34]} />
         <meshStandardMaterial color="#e2d6ba" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>

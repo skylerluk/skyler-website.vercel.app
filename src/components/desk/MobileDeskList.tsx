@@ -19,10 +19,12 @@ export function MobileDeskList({
   instant,
   note,
   onPhotoClick,
+  onCardClick,
 }: {
   instant: boolean;
   note?: string;
   onPhotoClick?: () => void;
+  onCardClick?: () => void;
 }) {
   return (
     <motion.nav
@@ -56,6 +58,18 @@ export function MobileDeskList({
             </Link>
           </motion.li>
         ))}
+        {onCardClick && (
+          <li>
+            <button
+              type="button"
+              onClick={onCardClick}
+              className="block w-full rounded-2xl border border-[#3b2f2a]/70 bg-[#1a110a]/90 px-5 py-4 text-left shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition-colors hover:border-glow/50"
+            >
+              <span className="caption !text-[0.78rem] text-glow">An index card</span>
+              <p className="mt-1 text-sm text-cream/75">Actions &gt; words.</p>
+            </button>
+          </li>
+        )}
         {onPhotoClick && (
           <li>
             <button

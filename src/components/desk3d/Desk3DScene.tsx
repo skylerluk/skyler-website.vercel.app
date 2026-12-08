@@ -161,6 +161,7 @@ export function Desk3DScene({
   onCandleClick,
   photoSrc,
   onPhotoClick,
+  onCardClick,
 }: {
   lit: boolean;
   instant: boolean;
@@ -169,6 +170,7 @@ export function Desk3DScene({
   /** desk-size texture for the framed photo; omitted → no frame */
   photoSrc?: string;
   onPhotoClick?: () => void;
+  onCardClick?: () => void;
 }) {
   // debug flags (spike only): ?min=1 bare scene · noenv=1 · noshadow=1 · fx=0 · dof=0
   const q = typeof location !== "undefined" ? location.search : "";
@@ -294,7 +296,9 @@ export function Desk3DScene({
       {/* ambiance (not clickable) */}
       <group position={[-1.15, 0.06, -0.5]}><Pens /></group>
       {/* the ethos card — off the mat, on the walnut behind it, over toward the candle */}
-      <group position={[-1.05, 0, -1.4]} rotation={[0, 0.16, 0]}><EthosCard /></group>
+      <DeskObject3D label="Actions > words" onSelect={onCardClick} lit={lit} focus={focusRef} position={[-1.05, 0, -1.4]} rotation={[0, 0.16, 0]} captionOffset={[0, 0.02, 0.3]}>
+        <EthosCard />
+      </DeskObject3D>
       {/* framed photo standing beside the ethos card; click zooms it onto the screen */}
       {photoSrc && (
         <Optional>

@@ -365,11 +365,15 @@ export function EthosCard() {
  *  light pool), but legible. Origin is the frame's foot on the desk. */
 export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: boolean; aspect?: number }) {
   const tex = useLoader(THREE.TextureLoader, src);
-  // the print's self-light rises with the candle, so the dark desk stays dark
-  const print = useRef<THREE.MeshStandardMaterial>(null);
+  // The print shows its true colours: unlit + untonemapped, so the warm candle
+  // and ACES grade don't brown it. It still fades up with the candle (black →
+  // full) so it doesn't glow on the dark desk.
+  const print = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
     const m = print.current;
-    if (m) m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, lit ? 0.16 : 0, 0.035);
+    if (!m) return;
+    const v = THREE.MathUtils.lerp(m.color.r, lit ? 1 : 0, 0.035);
+    m.color.setScalar(v);
   });
   useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -427,15 +431,7 @@ export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: bool
         </mesh>
         <mesh position={[0, 0, 0.005]}>
           <planeGeometry args={[pw, ph]} />
-          <meshStandardMaterial
-            ref={print}
-            map={tex}
-            emissiveMap={tex}
-            emissive="#ffffff"
-            emissiveIntensity={0}
-            roughness={0.55}
-            metalness={0}
-          />
+          <meshBasicMaterial ref={print} map={tex} color="#000000" toneMapped={false} fog={false} />
         </mesh>
       </group>
       {/* easel strut, from the back of the frame down to the desk */}

@@ -154,8 +154,9 @@ export function DeskScene() {
         <AnimatePresence>
           {!lit && (
             <motion.span
-              className="caption pointer-events-none absolute z-20"
+              className="hand pointer-events-none absolute z-20 whitespace-nowrap font-semibold"
               style={{
+                fontSize: "1.7rem",
                 left: `${(candle.hit.x + candle.hit.w / 2) * 100}%`,
                 top: `${(candle.hit.y + candle.hit.h) * 100 + 2}%`,
                 transform: "translateX(-50%)",
@@ -165,7 +166,7 @@ export function DeskScene() {
               exit={{ opacity: 0, transition: { duration: 0.6 } }}
               transition={{ duration: 1.2, delay: 0.8 }}
             >
-              light the candle
+              light the candle!
             </motion.span>
           )}
         </AnimatePresence>
@@ -175,14 +176,14 @@ export function DeskScene() {
       <AnimatePresence>
         {!lit && (
           <motion.h1
-            className="pointer-events-none absolute left-1/2 top-[12%] z-20 -translate-x-1/2 text-center font-light tracking-[0.42em] text-cream"
-            style={{ fontSize: "clamp(1.3rem, 3.4vw, 2.6rem)" }}
+            className="hand pointer-events-none absolute left-1/2 top-[10%] z-20 -translate-x-1/2 whitespace-nowrap text-center font-semibold"
+            style={{ fontSize: "clamp(2.4rem, 6vw, 4.6rem)", lineHeight: 1 }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.92 }}
             exit={{ opacity: 0, transition: { duration: revealDur * 0.6 } }}
             transition={{ duration: 1.4 }}
           >
-            SKYLER&nbsp;LUK
+            Skyler Luk
           </motion.h1>
         )}
       </AnimatePresence>

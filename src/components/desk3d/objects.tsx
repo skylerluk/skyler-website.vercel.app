@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { RoundedBox, Html } from "@react-three/drei";
 import { BrushedAluminum, LeatherMaterial, OakWood, PaperMaterial, WaxMaterial } from "./materials";
-import { appleLogoAlpha, bookCoverTexture, handwritingTexture, leatherBumpTexture, ruledNotesTexture } from "./decals";
+import { appleLogoAlpha, bookCoverTexture, canvasTexture, getEthosCardCanvas, handwritingTexture, leatherBumpTexture, ruledNotesTexture } from "./decals";
 
 /* ---------- interactive wrapper: raycast hover lift + route ---------- */
 
@@ -330,17 +330,7 @@ export function Papers() {
 /* ---------- propped ethos card: "Actions > words" ---------- */
 
 export function EthosCard() {
-  const tex = useMemo(
-    () =>
-      handwritingTexture(["Actions", "> words"], {
-        bg: "#efe5cd",
-        ink: "#2e241d",
-        width: 512,
-        height: 320,
-        fontFrac: 0.24,
-      }),
-    [],
-  );
+  const tex = useMemo(() => canvasTexture(getEthosCardCanvas()), []);
   return (
     <group>
       {/* card face, leaning back like a tent card */}
@@ -348,8 +338,9 @@ export function EthosCard() {
         <planeGeometry args={[0.52, 0.33]} />
         <meshStandardMaterial map={tex} roughness={0.92} metalness={0} side={THREE.DoubleSide} />
       </mesh>
-      {/* folded back panel that props it up */}
-      <mesh castShadow position={[0, 0.155, -0.09]} rotation={[0.62, 0, 0.015]}>
+      {/* folded back panel that props it up — set back far enough that its top
+          edge stays behind the face (it used to poke through as a stray line) */}
+      <mesh castShadow position={[0, 0.155, -0.12]} rotation={[0.55, 0, 0.015]}>
         <planeGeometry args={[0.52, 0.34]} />
         <meshStandardMaterial color="#e2d6ba" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
@@ -365,11 +356,15 @@ export function EthosCard() {
  *  light pool), but legible. Origin is the frame's foot on the desk. */
 export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: boolean; aspect?: number }) {
   const tex = useLoader(THREE.TextureLoader, src);
-  // the print's self-light rises with the candle, so the dark desk stays dark
-  const print = useRef<THREE.MeshStandardMaterial>(null);
+  // The print shows its true colours: unlit + untonemapped, so the warm candle
+  // and ACES grade don't brown it. It still fades up with the candle (black →
+  // full) so it doesn't glow on the dark desk.
+  const print = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
     const m = print.current;
-    if (m) m.emissiveIntensity = THREE.MathUtils.lerp(m.emissiveIntensity, lit ? 0.32 : 0, 0.035);
+    if (!m) return;
+    const v = THREE.MathUtils.lerp(m.color.r, lit ? 1 : 0, 0.035);
+    m.color.setScalar(v);
   });
   useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -382,33 +377,57 @@ export function PhotoFrame({ src, lit, aspect = 0.75 }: { src: string; lit: bool
   const ow = pw + 2 * (mat + rail);
   const oh = ph + 2 * (mat + rail);
   const lean = -0.3; // tilt back toward the high camera, like a real easel frame
+  const cl = Math.cos(lean);
+  const sl = Math.sin(lean);
+
+  // Easel strut: hinged on the frame's back ~60% up, foot on the desk behind.
+  // Solved in world space so it can never pass through the print.
+  const s = oh * 0.6;
+  const back = 0.022; // just behind the 0.02-deep back board
+  const ay = s * cl + back * sl; // back normal of a frame leaned by `lean` is (0, sin, -cos)
+  const az = s * sl - back * cl;
+  const fz = az - 0.17; // foot, on the desk
+  const strutLen = Math.hypot(ay, az - fz);
+  const strutTilt = Math.atan2(az - fz, ay);
+
+  // moulding rails stand proud of the recessed mat + print (no coplanar faces,
+  // so no z-fighting or shadow acne bleeding the wood through the photo)
+  const rails: [number, number, number, number][] = [
+    [0, oh / 2 - rail / 2, ow, rail],
+    [0, -oh / 2 + rail / 2, ow, rail],
+    [-ow / 2 + rail / 2, 0, rail, oh - 2 * rail],
+    [ow / 2 - rail / 2, 0, rail, oh - 2 * rail],
+  ];
+  const walnut = <meshPhysicalMaterial color="#3b2416" roughness={0.5} clearcoat={0.35} clearcoatRoughness={0.4} envMapIntensity={0.25} />;
+
   return (
     <group>
-      <group position={[0, (oh / 2) * Math.cos(lean), (oh / 2) * Math.sin(lean)]} rotation={[lean, 0, 0]}>
-        {/* walnut moulding (a slab; mat + print sit just proud of its face) */}
-        <RoundedBox args={[ow, oh, 0.03]} radius={0.006} smoothness={3} castShadow receiveShadow>
-          <meshPhysicalMaterial color="#3b2416" roughness={0.5} clearcoat={0.35} clearcoatRoughness={0.4} envMapIntensity={0.25} />
-        </RoundedBox>
-        <mesh position={[0, 0, 0.0155]} receiveShadow>
+      <group position={[0, (oh / 2) * cl, (oh / 2) * sl]} rotation={[lean, 0, 0]}>
+        {/* back board: front face at z = 0 */}
+        <mesh castShadow position={[0, 0, -0.01]}>
+          <boxGeometry args={[ow, oh, 0.02]} />
+          <meshStandardMaterial color="#2c1b10" roughness={0.8} />
+        </mesh>
+        {rails.map(([x, y, w, h], i) => (
+          <mesh key={i} castShadow position={[x, y, 0.009]}>
+            <boxGeometry args={[w, h, 0.018]} />
+            {walnut}
+          </mesh>
+        ))}
+        {/* mat + print sit in the recess; they don't receive shadows, since the
+            grazing candle light only produced acne on these thin layers */}
+        <mesh position={[0, 0, 0.003]}>
           <planeGeometry args={[pw + 2 * mat, ph + 2 * mat]} />
           <meshStandardMaterial color="#eee4cf" roughness={0.95} />
         </mesh>
-        <mesh position={[0, 0, 0.0165]}>
+        <mesh position={[0, 0, 0.005]}>
           <planeGeometry args={[pw, ph]} />
-          <meshStandardMaterial
-            ref={print}
-            map={tex}
-            emissiveMap={tex}
-            emissive="#ffffff"
-            emissiveIntensity={0}
-            roughness={0.55}
-            metalness={0}
-          />
+          <meshBasicMaterial ref={print} map={tex} color="#000000" toneMapped={false} fog={false} />
         </mesh>
       </group>
-      {/* easel strut behind */}
-      <mesh castShadow position={[0, oh * 0.38, -0.12]} rotation={[0.42, 0, 0]}>
-        <boxGeometry args={[0.05, oh * 0.78, 0.012]} />
+      {/* easel strut, from the back of the frame down to the desk */}
+      <mesh castShadow position={[0, ay / 2, (az + fz) / 2]} rotation={[strutTilt, 0, 0]}>
+        <boxGeometry args={[0.05, strutLen, 0.012]} />
         <meshStandardMaterial color="#2c1b10" roughness={0.7} />
       </mesh>
     </group>

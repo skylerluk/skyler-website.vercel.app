@@ -7,7 +7,7 @@ import { DeskScene } from "@/components/desk/DeskScene";
 import { MobileDeskList } from "@/components/desk/MobileDeskList";
 import { Wordmark } from "@/components/ui/Wordmark";
 import type { DeskExtras } from "@/lib/content";
-import { PhotoLightbox } from "./PhotoLightbox";
+import { DeskLightbox, EthosCardView, PhotoView } from "./DeskLightbox";
 
 const Desk3DScene = dynamic(
   () => import("./Desk3DScene").then((m) => m.Desk3DScene),
@@ -35,9 +35,11 @@ export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
   const [ready, setReady] = useState(false); // first frames rendered
   const [lit, setLit] = useState(false);
   const [instant, setInstant] = useState(false);
-  const [photoOpen, setPhotoOpen] = useState(false);
-  const openPhoto = useCallback(() => setPhotoOpen(true), []);
-  const closePhoto = useCallback(() => setPhotoOpen(false), []);
+  // which desk object is zoomed onto the screen, if any
+  const [zoomed, setZoomed] = useState<null | "photo" | "card">(null);
+  const openPhoto = useCallback(() => setZoomed("photo"), []);
+  const openCard = useCallback(() => setZoomed("card"), []);
+  const closeZoom = useCallback(() => setZoomed(null), []);
 
   useEffect(() => {
     // sessionStorage/WebGL are client-only; decide the mode + lit state once on mount
@@ -48,6 +50,16 @@ export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
     }
     setMode(!webglAvailable() || reduced ? "baked" : "3d");
   }, [reduced]);
+
+  // once the desk is lit the photo is clickable: fetch + decode the full-size
+  // print in the background so the zoomed view opens instantly
+  const fullPhoto = extras?.photo.src;
+  useEffect(() => {
+    if (!lit || !fullPhoto) return;
+    const img = new Image();
+    img.src = fullPhoto;
+    img.decode?.().catch(() => {});
+  }, [lit, fullPhoto]);
 
   const toggle = () => {
     setInstant(false);
@@ -82,6 +94,7 @@ export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
             onCandleClick={toggle}
             photoSrc={extras?.photo.deskSrc}
             onPhotoClick={openPhoto}
+            onCardClick={openCard}
           />
         </div>
       )}
@@ -199,6 +212,13 @@ export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
               {label}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={openCard}
+            className="caption block -translate-x-[200%] rounded px-2 py-1 text-left focus-visible:translate-x-0"
+          >
+            The index card
+          </button>
           {extras && (
             <button
               type="button"
@@ -212,9 +232,16 @@ export function DeskHome3D({ extras }: { extras?: DeskExtras | null }) {
       )}
 
       {/* small screens: warm stack once lit (3D stays as backdrop) */}
-      {lit && <MobileDeskList instant={instant} note={extras?.note} onPhotoClick={extras ? openPhoto : undefined} />}
+      {lit && <MobileDeskList instant={instant} note={extras?.note} onPhotoClick={extras ? openPhoto : undefined} onCardClick={openCard} />}
 
-      {extras && <PhotoLightbox photo={extras.photo} open={photoOpen} onClose={closePhoto} reduced={!!reduced} />}
+      {extras && (
+        <DeskLightbox label="Photo from the desk" open={zoomed === "photo"} onClose={closeZoom} reduced={!!reduced}>
+          <PhotoView photo={extras.photo} />
+        </DeskLightbox>
+      )}
+      <DeskLightbox label="Index card from the desk" open={zoomed === "card"} onClose={closeZoom} reduced={!!reduced}>
+        <EthosCardView />
+      </DeskLightbox>
     </div>
   );
 }

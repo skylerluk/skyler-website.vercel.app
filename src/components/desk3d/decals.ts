@@ -249,16 +249,21 @@ export const githubMarkSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0
 
 export const linkedinMarkSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286z"/><path d="M5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065z"/><path d="M7.119 20.452H3.555V9h3.564v11.452z"/></svg>`;
 
-export function handwritingTexture(
+type HandwritingOpts = {
+  bg?: string;
+  ink?: string;
+  width?: number;
+  height?: number;
+  fontFrac?: number;
+  /** optional index-card header rule, as a fraction of height from the top */
+  rule?: number;
+};
+
+/** Paint handwritten lines onto a fresh canvas (paper tooth + slight tilt). */
+export function paintHandwriting(
   lines: string[],
-  {
-    bg = "#e9c964",
-    ink = "#3b2f2a",
-    width = 512,
-    height = 512,
-    fontFrac = 0.17,
-  }: { bg?: string; ink?: string; width?: number; height?: number; fontFrac?: number } = {},
-): THREE.CanvasTexture {
+  { bg = "#e9c964", ink = "#3b2f2a", width = 512, height = 512, fontFrac = 0.17, rule }: HandwritingOpts = {},
+): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = width;
   c.height = height;
@@ -266,9 +271,14 @@ export function handwritingTexture(
   g.fillStyle = bg;
   g.fillRect(0, 0, width, height);
   // faint paper tooth so the card doesn't read as flat color
+  const dot = Math.max(1.5, width / 340);
   for (let i = 0; i < (width * height) / 55; i++) {
     g.fillStyle = `rgba(0,0,0,${Math.random() * 0.03})`;
-    g.fillRect(Math.random() * width, Math.random() * height, 1.5, 1.5);
+    g.fillRect(Math.random() * width, Math.random() * height, dot, dot);
+  }
+  if (rule !== undefined) {
+    g.fillStyle = "rgba(88,78,68,0.5)";
+    g.fillRect(0, height * rule, width, Math.max(2, height / 110));
   }
   g.fillStyle = ink;
   g.font = `600 ${Math.round(height * fontFrac)}px "Bradley Hand", "Comic Sans MS", cursive`;
@@ -282,8 +292,32 @@ export function handwritingTexture(
     g.fillText(l, 0, 0);
     g.restore();
   });
+  return c;
+}
+
+export function canvasTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
+}
+
+export function handwritingTexture(lines: string[], opts: HandwritingOpts = {}): THREE.CanvasTexture {
+  return canvasTexture(paintHandwriting(lines, opts));
+}
+
+/** The "Actions > words" index card. Painted ONCE per page and shared by the
+ *  3D card on the desk and its zoomed pop-up, so the two are pixel-identical
+ *  (the paper tooth + line tilt are random per paint). */
+let ethosCard: HTMLCanvasElement | null = null;
+export function getEthosCardCanvas(): HTMLCanvasElement {
+  ethosCard ??= paintHandwriting(["Actions", "> words"], {
+    bg: "#efe5cd",
+    ink: "#2e241d",
+    width: 1024,
+    height: 640,
+    fontFrac: 0.24,
+    rule: 0.2,
+  });
+  return ethosCard;
 }
